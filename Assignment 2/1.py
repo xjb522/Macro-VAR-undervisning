@@ -410,3 +410,6 @@ for ax, (i, j, title) in zip(axes.flat, combinations):
 
 plt.tight_layout()
 plt.show()
+
+
+# %% Next assigment 
