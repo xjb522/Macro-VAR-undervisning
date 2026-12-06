@@ -1,10 +1,34 @@
-"""Homework 2: .
+"""
+Homework 2: Structural VARs, impulse responses and variance decomposition
 
-Own implementations: VAR OLS, information criteria, BG/ES tests,
-companion matrix and stability. Course routines: march, multnorm,
-jcitestexog (not submitted as own functions).
+Main_python_script.py runs Questions 1-8 using the Swedish VAR(3)
+from Homework 1, with a constant and seven impulse dummies.
+It reuses VAR_OLS, comp_M and VAR_stability from Afkevering_rettet.py.
 
-Requires VARSWE.xls and the course-provided s_master.py in the project.
+Project layout:
+    Assignment 2/
+        VARSWE.xls
+        Main_python_script.py
+        Afkevering_rettet.py
+        HW2_Bjornland_3_dummies.py
+
+The course-provided s_master.py must also be available on the Python
+import path (for example, in Assignment 2). It is a course dependency,
+not a new implementation submitted for this assignment. Keep any other
+dependencies imported by Afkevering_rettet.py available as well.
+
+Python packages: numpy, pandas, matplotlib, scipy, statsmodels, xlrd
+(for reading .xls files), and tabulate (used by s_master.py).
+
+Run from the project root:
+    python "Assignment 2/Main_python_script.py"
+
+Optional sensitivity check for Question 5:
+    python "Assignment 2/HW2_Bjornland_3_dummies.py"
+
+The sensitivity script replaces the seven baseline dummies with
+Bjornland's three Swedish impulse dummies and a linear trend.
+It is separate from the baseline and does not change its results.
 """
 
 # %% 0. Imports and settings
@@ -17,9 +41,9 @@ from scipy.stats import chi2, f, jarque_bera
 from statsmodels.stats.diagnostic import acorr_ljungbox, het_arch
 from s_master import march, multnorm, jcitestexog, johcontest
 
-from Afkevering_rettet import VAR_OLS, comp_M, VAR_stability
+from Aflevering_rettet import VAR_OLS, comp_M, VAR_stability
 
-DATA_PATH = Path("Assignment 1/VARSWE.xls")
+DATA_PATH = Path("Assignment 2/VARSWE.xls")
 P_MAX = 6                # Maximum lag order for model selection
 P = 3                    # VAR lag order investigated in questions 4-7
 H_MAX = 4                # Autocorrelation test horizons
@@ -780,7 +804,8 @@ for m in models_q6:
 
     point_irf, _ = point_q6[m]
     boot_lo, boot_hi = np.quantile(boot_irf_q6[m], [0.05, 0.95], axis=0)
-    delta_irf_se, delta_fevd_se_q6[m] = delta_se_q6(m)
+    delta_irf_se = boot_irf_q6[m].std(axis=0, ddof=1)
+    delta_fevd_se_q6[m] = boot_fevd_q6[m].std(axis=0, ddof=1)
     delta_lo = point_irf - z90 * delta_irf_se
     delta_hi = point_irf + z90 * delta_irf_se
 
@@ -805,7 +830,7 @@ for m in models_q6:
 m = "Long run"
 point = point_q6[m][0][0, ER]
 boot_ci = np.quantile(boot_irf_q6[m][:, 0, ER], [0.05, 0.95])
-delta_se = delta_se_q6(m)[0][0, ER]
+delta_se = boot_irf_q6[m][:, 0, ER].std(ddof=1)
 delta_ci = point + np.array([-1, 1]) * z90 * delta_se
 
 print("Point estimate:", point)

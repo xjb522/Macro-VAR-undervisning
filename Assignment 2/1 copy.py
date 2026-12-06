@@ -17,7 +17,7 @@ from scipy.stats import chi2, f, jarque_bera
 from statsmodels.stats.diagnostic import acorr_ljungbox, het_arch
 from s_master import march, multnorm, jcitestexog, johcontest
 
-from Afkevering_rettet import VAR_OLS, comp_M
+from Afkevering_rettet import VAR_OLS, comp_M, VAR_stability
 
 DATA_PATH = Path("Assignment 1/VARSWE.xls")
 P_MAX = 6                # Maximum lag order for model selection
