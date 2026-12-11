@@ -17,14 +17,14 @@ from scipy.stats import chi2, f, jarque_bera
 from statsmodels.stats.diagnostic import acorr_ljungbox, het_arch
 from s_master import march, multnorm, jcitestexog, johcontest
 
-from Afkevering_rettet import VAR_OLS, comp_M, VAR_stability
+from Aflevering_rettet import VAR_OLS, comp_M, VAR_stability
 
 DATA_PATH = Path("Assignment 1/VARSWE.xls")
-P_MAX = 6                # Maximum lag order for model selection
-P = 3                    # VAR lag order investigated in questions 4-7
-H_MAX = 4                # Autocorrelation test horizons
+P_MAX = 6  # Maximum lag order for model selection
+P = 3  # VAR lag order investigated in questions 4-7
+H_MAX = 4  # Autocorrelation test horizons
 ARCH_LAGS = 2
-JOHANSEN_MODEL = 3       # Course function's H1 ("ci") specification
+JOHANSEN_MODEL = 3  # Course function's H1 ("ci") specification
 
 VAR_COLS = [
     "Annual inflation rate",
@@ -35,7 +35,7 @@ VAR_COLS = [
 ]
 DUMMY_COLS = [
     "Dummy.2",  # 1992Q3
-    "Dummy",    # 1993Q1
+    "Dummy",  # 1993Q1
     "Dummy.1",  # 1995Q4
     "Dummy.3",
     "Dummy.4",
@@ -55,15 +55,17 @@ data.index = pd.to_datetime(data.index)
 data = data.apply(pd.to_numeric, errors="raise")
 
 if (data[["GDP", "Real effective exchange rate"]] <= 0).any().any():
-    raise ValueError("GDP and the real effective exchange rate must be positive for logs.")
+    raise ValueError(
+        "GDP and the real effective exchange rate must be positive for logs."
+    )
 
 data["GDP_log"] = np.log(data["GDP"])
 data["REER_log_diff"] = np.log(data["Real effective exchange rate"]).diff()
 
 # One date index shared by the endogenous data and ALL THREE dummies.
 model_df = data[VAR_COLS + DUMMY_COLS].dropna()
-y = model_df[VAR_COLS].to_numpy(dtype=float)        # (91, 5)
-exog = model_df[DUMMY_COLS].to_numpy(dtype=float)   # (91, 3)
+y = model_df[VAR_COLS].to_numpy(dtype=float)  # (91, 5)
+exog = model_df[DUMMY_COLS].to_numpy(dtype=float)  # (91, 3)
 T, K = y.shape
 
 
@@ -90,6 +92,7 @@ print(Sigma)
 
 # %% 2. Structural identification
 
+
 def Identify_Cholesky(Sigma, ordering=None):
 
     K = Sigma.shape[0]
@@ -112,16 +115,10 @@ def Identify_Cholesky(Sigma, ordering=None):
 
 
 # Model 1: Interest rate before exchange rate
-S1 = Identify_Cholesky(
-    Sigma,
-    ordering=[0, 1, 2, 3, 4]
-)
+S1 = Identify_Cholesky(Sigma, ordering=[0, 1, 2, 3, 4])
 
 # Model 2: Exchange rate before interest rate
-S2 = Identify_Cholesky(
-    Sigma,
-    ordering=[0, 1, 2, 4, 3]
-)
+S2 = Identify_Cholesky(Sigma, ordering=[0, 1, 2, 4, 3])
 
 print("Model 1:")
 print(np.round(S1, 5))
@@ -136,15 +133,9 @@ print("Model 2: S54 =", S2[4, 3])
 
 print("\nCovariance reconstruction:")
 
-print(
-    "Model 1:",
-    np.allclose(Sigma, S1 @ S1.T)
-)
+print("Model 1:", np.allclose(Sigma, S1 @ S1.T))
 
-print(
-    "Model 2:",
-    np.allclose(Sigma, S2 @ S2.T)
-)
+print("Model 2:", np.allclose(Sigma, S2 @ S2.T))
 
 # Automatic validation
 assert np.isclose(S1[3, 4], 0)
@@ -155,13 +146,11 @@ assert np.allclose(Sigma, S2 @ S2.T)
 
 # %% 4. Reduced form impulse responses
 
+
 def MA_representation(F, K, H):
 
     # Selection matrix
-    J = np.hstack([
-        np.eye(K),
-        np.zeros((K, F.shape[0] - K))
-    ])
+    J = np.hstack([np.eye(K), np.zeros((K, F.shape[0] - K))])
 
     # Storage
     Phi = np.zeros((H + 1, K, K))
@@ -170,7 +159,6 @@ def MA_representation(F, K, H):
     F_power = np.eye(F.shape[0])
 
     for h in range(H + 1):
-
         Phi[h] = J @ F_power @ J.T
 
         F_power = F_power @ F
@@ -186,12 +174,12 @@ print(Phi[0])
 
 # %% 5. Structural impulse responses
 
+
 def Structural_IRF(Phi, S):
 
     Theta = np.zeros_like(Phi)
 
     for h in range(Phi.shape[0]):
-
         Theta[h] = Phi[h] @ S
 
     return Theta
@@ -231,16 +219,9 @@ horizons = np.arange(H + 1)
 fig, axes = plt.subplots(1, 2, figsize=(13, 5))
 
 # Domestic interest rate
-axes[0].plot(
-    horizons, Interest_IRF1,
-    label="Cholesky (i-exc)"
-)
+axes[0].plot(horizons, Interest_IRF1, label="Cholesky (i-exc)")
 
-axes[0].plot(
-    horizons, Interest_IRF2,
-    linestyle="--",
-    label="Cholesky (exc-i)"
-)
+axes[0].plot(horizons, Interest_IRF2, linestyle="--", label="Cholesky (exc-i)")
 
 axes[0].axhline(0, color="black", linewidth=0.8)
 axes[0].set_title("Domestic interest rate")
@@ -251,16 +232,9 @@ axes[0].grid(alpha=0.3)
 
 
 # Real exchange rate
-axes[1].plot(
-    horizons, Exchange_IRF1,
-    label="Cholesky (i-exc)"
-)
+axes[1].plot(horizons, Exchange_IRF1, label="Cholesky (i-exc)")
 
-axes[1].plot(
-    horizons, Exchange_IRF2,
-    linestyle="--",
-    label="Cholesky (exc-i)"
-)
+axes[1].plot(horizons, Exchange_IRF2, linestyle="--", label="Cholesky (exc-i)")
 
 axes[1].axhline(0, color="black", linewidth=0.8)
 axes[1].set_title("Real exchange rate")
@@ -274,6 +248,7 @@ plt.show()
 
 # %% 8. Forecast error variance decomposition
 
+
 def FEVD(Theta):
 
     H, K, _ = Theta.shape
@@ -281,24 +256,15 @@ def FEVD(Theta):
     variance_decomp = np.zeros((H, K, K))
 
     for h in range(H):
-
         for i in range(K):
-
             # Total forecast error variance
-            denominator = np.sum(
-                Theta[:h + 1, i, :] ** 2
-            )
+            denominator = np.sum(Theta[: h + 1, i, :] ** 2)
 
             for j in range(K):
-
                 # Contribution from shock j
-                numerator = np.sum(
-                    Theta[:h + 1, i, j] ** 2
-                )
+                numerator = np.sum(Theta[: h + 1, i, j] ** 2)
 
-                variance_decomp[h, i, j] = (
-                    numerator / denominator
-                )
+                variance_decomp[h, i, j] = numerator / denominator
 
     return variance_decomp
 
@@ -314,30 +280,18 @@ Theta1_level = Theta1.copy()
 Theta2_level = Theta2.copy()
 
 # Cumulate exchange rate responses to ALL shocks
-Theta1_level[:, ER, :] = np.cumsum(
-    Theta1[:, ER, :],
-    axis=0
-)
+Theta1_level[:, ER, :] = np.cumsum(Theta1[:, ER, :], axis=0)
 
-Theta2_level[:, ER, :] = np.cumsum(
-    Theta2[:, ER, :],
-    axis=0
-)
+Theta2_level[:, ER, :] = np.cumsum(Theta2[:, ER, :], axis=0)
 
 FEVD1_level = FEVD(Theta1_level)
 FEVD2_level = FEVD(Theta2_level)
 
 # %% 10. Check FEVD
 
-print(
-    "Model 1:",
-    np.allclose(FEVD1_level.sum(axis=2), 1)
-)
+print("Model 1:", np.allclose(FEVD1_level.sum(axis=2), 1))
 
-print(
-    "Model 2:",
-    np.allclose(FEVD2_level.sum(axis=2), 1)
-)
+print("Model 2:", np.allclose(FEVD2_level.sum(axis=2), 1))
 
 # %% 11. FEVD comparison table
 
@@ -346,28 +300,17 @@ selected_horizons = [1, 4, 8, 20, 40]
 rows = []
 
 for h in selected_horizons:
-
-    for name, result in [
-        ("Model 1", FEVD1_level),
-        ("Model 2", FEVD2_level)
-    ]:
-
-        rows.append({
-            "Horizon": h,
-            "Model": name,
-
-            "MP shock -> Interest rate":
-                100 * result[h - 1, IR, MP],
-
-            "ER shock -> Interest rate":
-                100 * result[h - 1, IR, ER],
-
-            "MP shock -> Exchange rate":
-                100 * result[h - 1, ER, MP],
-
-            "ER shock -> Exchange rate":
-                100 * result[h - 1, ER, ER]
-        })
+    for name, result in [("Model 1", FEVD1_level), ("Model 2", FEVD2_level)]:
+        rows.append(
+            {
+                "Horizon": h,
+                "Model": name,
+                "MP shock -> Interest rate": 100 * result[h - 1, IR, MP],
+                "ER shock -> Interest rate": 100 * result[h - 1, IR, ER],
+                "MP shock -> Exchange rate": 100 * result[h - 1, ER, MP],
+                "ER shock -> Exchange rate": 100 * result[h - 1, ER, ER],
+            }
+        )
 
 FEVD_table = pd.DataFrame(rows)
 
@@ -383,22 +326,14 @@ combinations = [
     (IR, MP, "MP shock on interest rate"),
     (IR, ER, "ER shock on interest rate"),
     (ER, MP, "MP shock on exchange rate"),
-    (ER, ER, "ER shock on exchange rate")
+    (ER, ER, "ER shock on exchange rate"),
 ]
 
 for ax, (i, j, title) in zip(axes.flat, combinations):
+    ax.plot(forecast_horizons, 100 * FEVD1_level[:H, i, j], label="Model 1")
 
     ax.plot(
-        forecast_horizons,
-        100 * FEVD1_level[:H, i, j],
-        label="Model 1"
-    )
-
-    ax.plot(
-        forecast_horizons,
-        100 * FEVD2_level[:H, i, j],
-        linestyle="--",
-        label="Model 2"
+        forecast_horizons, 100 * FEVD2_level[:H, i, j], linestyle="--", label="Model 2"
     )
 
     ax.set_title(title)
@@ -410,5 +345,3 @@ for ax, (i, j, title) in zip(axes.flat, combinations):
 
 plt.tight_layout()
 plt.show()
-
-
