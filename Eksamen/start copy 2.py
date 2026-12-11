@@ -23,11 +23,16 @@ class HW1:
         testStock=None,
         columns=None,
         index_col=None,
+        plotsstrech=False,
+        islog=False,
     ):
 
         self.p = p
         self.constant = constant
         self.trend = trend
+        self.plotsstrech = plotsstrech
+
+        self.islog = islog
 
         self.testStock = ["^GSPC"] if testStock is None else testStock
 
@@ -63,6 +68,9 @@ class HW1:
         if self.data.ndim == 1:
             self.data = self.data.reshape(-1, 1)
 
+        if self.islog == True:
+            self.data = np.log(self.data)
+
         self.T, self.K = self.data.shape
 
         # 4. Generer variabelnavne, hvis de ikke findes
@@ -84,6 +92,10 @@ class HW1:
         # 6. Kontroller data
         if not np.isfinite(self.data).all():
             raise ValueError("Data contains NaN or infinite values")
+
+    # def log_transform(self):
+    #     self.data = np.log(self.data)
+    #     return self.data
 
     def mean(self):
         return sum(self.data) / self.T
@@ -130,21 +142,33 @@ class HW1:
 
         return data
 
-    def plot(self, plotsstrech=False):
+    def plot(self):
 
         plt.close()
         plt.figure(figsize=(14, 7))
 
-        if plotsstrech == False:
-            plt.plot(self.data)
+        if self.plotsstrech == False:
+            plt.plot(self.index, self.data)
             plt.legend(self.names)
 
-        elif plotsstrech == True:
-            plt.hist(self.data)
+        elif self.plotsstrech == True:
+            plt.hist(self.index, self.data)
             plt.legend(self.names)
+
+        plt.title("Summary plot")
 
         plt.show()
         plt.grid()
+
+        plt.text(
+            0.75,
+            0.25,
+            "This is the plot for the summary",
+            transform=plt.gca().transAxes,
+            horizontalalignment="center",
+            verticalalignment="center",
+            bbox=dict(facecolor="red", alpha=0.3),
+        )
 
     def summary(self):
         """
@@ -183,31 +207,105 @@ class HW1:
 
         print("=" * 60)
 
+        print(self.lag_matrix())
+
         print(self.plot())
 
+    def lag_matrix(self):
 
-test = HW1(testStock=["AAPL", "MSFT", "NVDA"])
+        lags = []
 
-test1 = HW1([1, 3, 4, 5, 6, 7])
+        for i in range(1, self.p + 1):
+            lag = self.data[self.p - i : self.T - i, :]
 
-test2 = HW1(
+            lags.append(lag)
+
+        return np.hstack(lags)
+
+    def OLS(self):
+        if self.constant == True:
+            X = self.lag_matrix()
+            Y = self.data[self.p :, :]
+
+            X = np.hstack((np.ones((X.shape[0], 1)), X))
+
+            ols = np.linalg.inv(X.T @ X) @ (X.T @ Y)
+
+            # Fitted values
+            Y_hat = X @ ols
+
+            # Residuals
+            self.residuals = Y - Y_hat
+
+            return ols
+
+        else:
+            X = self.lag_matrix()
+            Y = self.data
+
+            ols = np.linalg.inv(X @ X.T) @ (X.T @ Y)
+
+            return ols
+
+    def VAR_OLS(self):
+        pass
+
+    def residualss(self):
+        pass
+
+    def log_likelihood(self):
+        pass
+
+    def standard_errors(self):
+        pass
+
+
+test = HW1(
     data="Eksamen/VARSWE.xls",
     index_col=0,
     columns=["GDP", "Real effective exchange rate"],
+    islog=True,
 )
 
+print(test.lag_matrix().shape)
 
-kk = np.array(([1, 3, 4, 5])).reshape(-1, 1)
+test.OLS()
 
-plt.close()
 
-plt.plot(kk)
-plt.title("Test array")
-plt.xlabel("Time")
-plt.ylabel("Valeu")
+gg = np.array(((1, 3, 4, 5, 6), (2, 5, 6, 7, 8))).T
 
-plt.axhline(3, linestyle=("--"), color="red")
-plt.axvline(1, linestyle=("--"), color="red")
+T, K = gg.shape
 
-plt.show()
-plt.grid()
+print(len(gg))
+
+lag = []
+
+p = 2
+
+for i in range(1, 2 + 1):
+    lags = gg[p - i : T - i, :]
+
+    lag.append(lags)
+
+print(lag)
+
+
+## test for plot
+# kk = np.array(([1, 3, 4, 5])).reshape(-1, 1)
+
+# plt.close()
+
+# plt.plot(test.data)
+# plt.title("Test array")
+# plt.xlabel("Time")
+# plt.ylabel("Valeu")
+
+# plt.axhline(3, linestyle=("--"), color="red")
+# plt.axvline(1, linestyle=("--"), color="red")
+
+# plt.text(0.5, 0.5, 'matplotlib', horizontalalignment='center', verticalalignment='center')
+
+# plt.show()
+# plt.grid()
+
+Excel = pd.read_excel("Eksamen/VARSWE.xls")
