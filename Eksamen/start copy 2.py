@@ -276,14 +276,14 @@ gg = np.array(((1, 3, 4, 5, 6), (2, 5, 6, 7, 8))).T
 
 T, K = gg.shape
 
-print(len(gg))
+print(gg)
 
 lag = []
 
-p = 2
+p = 1
 
-for i in range(1, 2 + 1):
-    lags = gg[p - i : T - i, :]
+for i in range(1, p + 1):
+    lags = gg[K - i :, :]
 
     lag.append(lags)
 
